@@ -1779,6 +1779,42 @@
     );
   }
 
+  function chapterNavMarkup(index) {
+    function chapterButton(direction, targetIndex) {
+      var target = NODES[targetIndex];
+      var isNext = direction === "next";
+      var label = isNext ? "下一章" : "上一章";
+      var svgPath = isNext ? "m9.5 5.5 6.5 6.5-6.5 6.5" : "m14.5 5.5-6.5 6.5 6.5 6.5";
+      var arrow =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' +
+        svgPath +
+        '"/></svg>';
+      return (
+        '<button class="chapter-nav__btn chapter-nav__btn--' +
+        direction +
+        '" type="button" data-action="chapter-' +
+        direction +
+        '"' +
+        (target ? ' data-target-index="' + targetIndex + '"' : " disabled") +
+        (target
+          ? ' aria-label="' +
+            escapeHtml(label + "：" + nodeTitle(target)) +
+            '"'
+          : ' aria-label="' + label + '"') +
+        ">" +
+        (isNext ? "<span>" + label + "</span>" + arrow : arrow + "<span>" + label + "</span>") +
+        "</button>"
+      );
+    }
+
+    return (
+      '<nav class="chapter-nav" aria-label="章节切换">' +
+      chapterButton("prev", index - 1) +
+      chapterButton("next", index + 1) +
+      "</nav>"
+    );
+  }
+
   function updateLastCueMode() {
     var cue = $(".last-cue", els.detailInner);
     if (!cue) return;
@@ -1816,6 +1852,7 @@
       letterSheetMarkup(node, index, seal, opened) +
       "</div>" +
       (index === LAST_INDEX ? lastCueMarkup() : "") +
+      chapterNavMarkup(index) +
       "</div>"
     );
   }
@@ -1840,16 +1877,15 @@
     if (photos.length) {
       var slides = photos
         .map(function (photo, photoIndex) {
+          var slidePhoto = LITE_RENDER ? variantPhoto(photo, "reel") : photo;
           return (
             '<div class="photo-slide"><img src="' +
-            escapeHtml(photo) +
+            escapeHtml(slidePhoto) +
             '" alt="' +
             escapeHtml(title) +
             " · 照片 " +
             (photoIndex + 1) +
-            '" loading="' +
-            (photoIndex === 0 ? "eager" : "lazy") +
-            '" decoding="async" draggable="false"></div>'
+            '" loading="eager" decoding="async" draggable="false"></div>'
           );
         })
         .join("");
@@ -1944,7 +1980,8 @@
       body +
       "</div>" +
       "</article>" +
-      (index === LAST_INDEX ? lastCueMarkup() : "")
+      (index === LAST_INDEX ? lastCueMarkup() : "") +
+      chapterNavMarkup(index)
     );
   }
 
@@ -1992,9 +2029,58 @@
     els.detailScroll.scrollTop = 0;
     syncBodyLock();
     syncInert();
+    window.setTimeout(primeDetailPhotos, 80);
 
     window.setTimeout(function () {
       if (state.detailOpen && !state.blessingOpen) {
+        els.detailBack.focus({ preventScroll: true });
+      }
+    }, 70);
+  }
+
+  function primeDetailPhotos() {
+    if (!LITE_RENDER || !els.detailInner) return;
+    $$(".photo-slide img", els.detailInner).forEach(function (image) {
+      if (typeof image.decode === "function") {
+        image.decode().catch(function () {
+          /* 单张解码失败不影响其余照片。 */
+        });
+      }
+    });
+  }
+
+  function switchChapter(index, focusAction) {
+    if (!Number.isInteger(index) || !NODES[index]) return;
+    if (state.blessingOpen || state.finaleActive || state.entering || state.letterClosing) return;
+
+    if (!state.detailOpen) {
+      openDetail(index);
+      return;
+    }
+    if (index === state.currentDetail) return;
+
+    $$(".letter-close-layer", els.detail).forEach(function (layer) {
+      layer.remove();
+    });
+
+    state.currentDetail = index;
+
+    if (index === LAST_INDEX && !state.lastNodeSeen) {
+      state.lastNodeSeen = true;
+      updateEnding();
+    }
+
+    renderDetail(index);
+    els.detailScroll.scrollTop = 0;
+    window.setTimeout(primeDetailPhotos, 80);
+
+    window.setTimeout(function () {
+      var focusTarget = focusAction
+        ? $('#detailInner [data-action="' + focusAction + '"]')
+        : null;
+      if (focusTarget && !focusTarget.disabled) {
+        focusTarget.focus({ preventScroll: true });
+      } else if (els.detailBack) {
         els.detailBack.focus({ preventScroll: true });
       }
     }, 70);
@@ -2646,8 +2732,8 @@
 
     state.finalePhase = "reel";
     finaleReelState.phase = "reel";
-    // 总时长从原来的约 13 秒放慢到约 32 秒，让手机上每张照片都有足够停留。
-    finaleReelState.sceneDuration = clamp(32000 / scenes.length, 700, 1100);
+    // 照片全部预加载完成后再按约 24 秒总时长播放，比上一版快，但保证不抢加载。
+    finaleReelState.sceneDuration = clamp(24000 / scenes.length, 520, 900);
 
     finaleShowScene(0);
     for (var i = 1; i < scenes.length; i += 1) {
@@ -4765,7 +4851,12 @@
         var actionEl = event.target.closest("[data-action]");
         if (actionEl) {
           var action = actionEl.getAttribute("data-action");
-          if (action === "open-letter") {
+          if (action === "chapter-prev" || action === "chapter-next") {
+            switchChapter(
+              parseInt(actionEl.getAttribute("data-target-index"), 10),
+              action
+            );
+          } else if (action === "open-letter") {
             openLetterInDetail();
           } else if (action === "close-detail") {
             closeDetail();
@@ -4990,7 +5081,7 @@
     if (!("serviceWorker" in navigator)) return;
     if (!/^https?:$/.test(window.location.protocol)) return;
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("./sw.js?v=20261230f").catch(function () {
+      navigator.serviceWorker.register("./sw.js?v=20261230g").catch(function () {
         /* 离线缓存不是必需功能，失败也不影响页面。 */
       });
     });

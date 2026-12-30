@@ -1668,6 +1668,7 @@ body.is-entered .intro__cue {
   width: 100%;
   height: 100%;
   transition: transform 0.58s var(--ease-out);
+  will-change: transform;
 }
 
 .photo-slide {
@@ -6944,5 +6945,79 @@ body:not(.layout-horizontal) .node-card {
   /* 背景只保留一层完全不动的终章底色，切换照片时不再一起换背景。 */
   .finale-scene__backdrop {
     display: none !important;
+  }
+}
+
+/* ---------- 章节切换 ---------- */
+
+.chapter-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(151, 115, 78, 0.18);
+}
+
+.chapter-nav__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 16px;
+  color: var(--ink);
+  background: rgba(255, 253, 247, 0.58);
+  border: 1px solid rgba(124, 36, 50, 0.2);
+  border-radius: 999px;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  box-shadow: 0 10px 22px -20px rgba(74, 42, 27, 0.55);
+  touch-action: manipulation;
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    opacity 0.25s ease;
+}
+
+.chapter-nav__btn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chapter-nav__btn--next {
+  margin-left: auto;
+}
+
+.chapter-nav__btn:disabled {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .chapter-nav__btn:not(:disabled):hover {
+    background: rgba(255, 253, 247, 0.92);
+    border-color: rgba(124, 36, 50, 0.36);
+  }
+}
+
+@media (max-width: 760px) {
+  .chapter-nav {
+    margin-top: 22px;
+    padding-top: 15px;
+  }
+
+  .chapter-nav__btn {
+    min-height: 42px;
+    padding: 0 14px;
+    font-size: 12px;
   }
 }
