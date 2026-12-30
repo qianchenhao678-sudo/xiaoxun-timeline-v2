@@ -1,7 +1,7 @@
 ﻿/* 小迅的时光信 · 离线缓存 */
 "use strict";
 
-var CACHE_NAME = "xiaoxun-timeline-v59";
+var CACHE_NAME = "xiaoxun-timeline-v60";
 var CORE_ASSETS = [
   "./",
   "./index.html",

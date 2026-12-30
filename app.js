@@ -2489,9 +2489,9 @@
         '" style="' +
         toneStyle +
         '">' +
-        '<div class="finale-scene__backdrop" style="background-image:url(\'' +
-        escapeHtml(scene.photo) +
-        "')\"></div>" +
+        // 不再为每个场景放一张全屏模糊背景图：39 个场景就是 39 份
+        // 额外的大图层，手机上最容易闪屏、掉块。这里只保留主照片。
+        '<div class="finale-scene__backdrop"></div>' +
         '<img class="finale-scene__img" src="' +
         escapeHtml(scene.photo) +
         '" alt="" loading="eager" decoding="async" draggable="false">' +
@@ -4990,7 +4990,7 @@
     if (!("serviceWorker" in navigator)) return;
     if (!/^https?:$/.test(window.location.protocol)) return;
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("./sw.js?v=20261230e").catch(function () {
+      navigator.serviceWorker.register("./sw.js?v=20261230f").catch(function () {
         /* 离线缓存不是必需功能，失败也不影响页面。 */
       });
     });
